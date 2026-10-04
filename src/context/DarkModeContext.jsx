@@ -1,24 +1,34 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 
 const DarkModeContext = createContext()
+
+function applyDarkClass(isDark) {
+  if (isDark) {
+    document.documentElement.classList.add('dark')
+  } else {
+    document.documentElement.classList.remove('dark')
+  }
+}
 
 export function DarkModeProvider({ children }) {
   const [dark, setDark] = useState(() => {
     const saved = localStorage.getItem('twibbon-dark-mode')
-    if (saved !== null) return JSON.parse(saved)
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
+    const isDark = saved !== null ? JSON.parse(saved) : window.matchMedia('(prefers-color-scheme: dark)').matches
+    applyDarkClass(isDark)
+    return isDark
   })
 
   useEffect(() => {
     localStorage.setItem('twibbon-dark-mode', JSON.stringify(dark))
-    if (dark) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
   }, [dark])
 
-  const toggleDark = () => setDark(prev => !prev)
+  const toggleDark = useCallback(() => {
+    setDark(prev => {
+      const next = !prev
+      applyDarkClass(next)
+      return next
+    })
+  }, [])
 
   return (
     <DarkModeContext.Provider value={{ dark, toggleDark }}>
